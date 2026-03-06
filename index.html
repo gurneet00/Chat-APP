@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>WhatsApp Chat</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+      // Check if user is logged in
+      document.addEventListener('DOMContentLoaded', () => {
+        const user = localStorage.getItem('user');
+        if (!user) {
+          // Redirect to login page if not logged in
+          window.location.href = '/login.html';
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <!-- App Header -->
+    <header class="app-header">
+      <div class="user-info">
+        <h1>My Chat App</h1>
+        <div class="user-profile">
+          <div id="user-avatar" class="user-avatar"></div>
+          <span id="nickNameLabel"></span>
+          <button id="logout" class="logout-button">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main App Container -->
+    <div class="app-container">
+      <!-- Left Sidebar -->
+      <div class="sidebar">
+        <div class="search-container">
+          <input id="search-friend" placeholder="Search or start new chat" />
+          <button id="search">Find Contact</button>
+          <div id="friendNameLabel"></div>
+          <div id="search-alert" class="alert alert-error hidden"></div>
+        </div>
+        <div class="contacts-list" id="contacts-list">
+          <!-- Contacts will be added here dynamically -->
+        </div>
+      </div>
+
+      <!-- Chat placeholder (shown when no chat is selected) -->
+      <div class="chat-placeholder" id="welcome-screen">
+        <div class="whatsapp-background"></div>
+      </div>
+
+      <!-- Chat Area (hidden initially) -->
+      <div class="chat-area hidden" id="chat-area">
+        <div class="chat-header">
+          <div class="chat-header-info">
+            <div class="chat-header-avatar"></div>
+            <div class="chat-header-name" id="current-chat-name"></div>
+          </div>
+          <button class="chat-close" id="chat-close">×</button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <!-- Messages will be added here dynamically -->
+        </div>
+        <div class="chat-input">
+          <input id="message-input" placeholder="Type a message" />
+          <button id="send-message"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/script.js"></script>
+    <script src="//code.tidio.co/zqnqwsvrtikam3hkuugmisbfbh6qj9sk.js" async></script>
+  </body>
+</html>

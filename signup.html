@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>My Chat App - Sign Up</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  </head>
+  <body>
+    <!-- App Header -->
+    <header class="app-header">
+      <h1>My Chat App</h1>
+    </header>
+
+    <!-- Auth Container -->
+    <div class="auth-container">
+      <div class="auth-form">
+        <h2>Create an Account</h2>
+        <div id="error-message" class="error-message"></div>
+
+        <form id="signup-form">
+          <div class="form-group">
+            <label for="userName">Username (must be unique)</label>
+            <input type="text" id="userName" name="userName" required>
+            <small class="form-hint">Username can only contain letters, numbers, and underscores</small>
+          </div>
+
+          <div class="form-group">
+            <label for="nickName">Display Name</label>
+            <input type="text" id="nickName" name="nickName" required>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">Confirm Password</label>
+            <input type="password" id="confirmPassword" name="confirmPassword" required>
+          </div>
+
+          <div class="form-group">
+            <label>Profile Picture</label>
+            <div class="avatar-selection">
+              <div class="avatar-options">
+                <div class="avatar-option selected" data-avatar="/images/avatars/avatar1.svg">
+                  <img src="/images/avatars/avatar1.svg" alt="Avatar 1">
+                </div>
+                <div class="avatar-option" data-avatar="/images/avatars/avatar2.svg">
+                  <img src="/images/avatars/avatar2.svg" alt="Avatar 2">
+                </div>
+                <div class="avatar-option" data-avatar="/images/avatars/avatar3.svg">
+                  <img src="/images/avatars/avatar3.svg" alt="Avatar 3">
+                </div>
+                <div class="avatar-option" data-avatar="/images/avatars/avatar4.svg">
+                  <img src="/images/avatars/avatar4.svg" alt="Avatar 4">
+                </div>
+                <div class="avatar-option" data-avatar="/images/avatars/avatar5.svg">
+                  <img src="/images/avatars/avatar5.svg" alt="Avatar 5">
+                </div>
+              </div>
+              <div class="avatar-upload">
+                <label for="custom-avatar" class="custom-avatar-label">
+                  <span>Or upload your own</span>
+                  <input type="file" id="custom-avatar" accept="image/*" style="display: none;">
+                </label>
+                <div id="avatar-preview" class="avatar-preview hidden">
+                  <img id="preview-image" src="#" alt="Preview">
+                  <button type="button" id="remove-preview" class="remove-preview">×</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="auth-button">Sign Up</button>
+        </form>
+
+        <div class="auth-footer">
+          Already have an account? <a href="/login.html">Sign In</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Avatar selection and upload handling
+      let selectedAvatar = '/images/avatars/avatar1.svg';
+      let customAvatarUrl = null;
+
+      // Handle avatar option selection
+      document.querySelectorAll('.avatar-option').forEach(option => {
+        option.addEventListener('click', () => {
+          // Remove selected class from all options
+          document.querySelectorAll('.avatar-option').forEach(opt => {
+            opt.classList.remove('selected');
+          });
+
+          // Add selected class to clicked option
+          option.classList.add('selected');
+
+          // Store selected avatar path
+          selectedAvatar = option.getAttribute('data-avatar');
+
+          // Hide custom avatar preview if any
+          document.getElementById('avatar-preview').classList.add('hidden');
+          customAvatarUrl = null;
+        });
+      });
+
+      // Handle custom avatar upload
+      const customAvatarInput = document.getElementById('custom-avatar');
+      const avatarPreview = document.getElementById('avatar-preview');
+      const previewImage = document.getElementById('preview-image');
+
+      customAvatarInput.addEventListener('change', async (e) => {
+        const errorMessage = document.getElementById('error-message');
+        errorMessage.textContent = ''; // Clear previous errors
+
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // Validate file type
+        const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/jpg'];
+        if (!validTypes.includes(file.type)) {
+          errorMessage.textContent = 'Please select a valid image file (JPEG, PNG, or GIF)';
+          return;
+        }
+
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+          errorMessage.textContent = 'Image size should be less than 5MB';
+          return;
+        }
+
+        // Show loading indicator
+        errorMessage.textContent = 'Uploading image...';
+
+        try {
+          // Create form data for file upload
+          const formData = new FormData();
+          formData.append('profilePicture', file);
+
+          // Upload the file
+          console.log('Uploading file:', file.name, 'Size:', file.size, 'Type:', file.type);
+
+          const response = await fetch('/api/upload/profile', {
+            method: 'POST',
+            body: formData
+          });
+
+          // Log response details for debugging
+          console.log('Response status:', response.status);
+          console.log('Response headers:', [...response.headers.entries()]);
+
+          // Check if response is JSON
+          const contentType = response.headers.get('content-type');
+          console.log('Content-Type:', contentType);
+
+          if (!contentType || !contentType.includes('application/json')) {
+            // Try to get the response text for debugging
+            const responseText = await response.text();
+            console.error('Invalid response:', responseText);
+            throw new Error('Server returned an invalid response. Please try again.');
+          }
+
+          // Parse JSON response
+          let data;
+          try {
+            data = await response.json();
+            console.log('Response data:', data);
+          } catch (jsonError) {
+            console.error('JSON parse error:', jsonError);
+            throw new Error('Failed to parse server response. Please try again.');
+          }
+
+          if (!response.ok || !data.success) {
+            throw new Error(data.message || 'File upload failed');
+          }
+
+          // Clear error message
+          errorMessage.textContent = '';
+
+          // Store the uploaded file URL
+          customAvatarUrl = data.fileUrl;
+
+          // Show preview
+          previewImage.src = customAvatarUrl;
+          avatarPreview.classList.remove('hidden');
+
+          // Remove selected class from all avatar options
+          document.querySelectorAll('.avatar-option').forEach(opt => {
+            opt.classList.remove('selected');
+          });
+        } catch (error) {
+          console.error('Upload error:', error);
+          errorMessage.textContent = error.message || 'File upload failed. Please try again.';
+
+          // Reset the file input
+          customAvatarInput.value = '';
+        }
+      });
+
+      // Handle remove preview button
+      document.getElementById('remove-preview').addEventListener('click', () => {
+        avatarPreview.classList.add('hidden');
+        customAvatarUrl = null;
+        customAvatarInput.value = '';
+
+        // Select the first avatar option by default
+        const firstOption = document.querySelector('.avatar-option');
+        firstOption.classList.add('selected');
+        selectedAvatar = firstOption.getAttribute('data-avatar');
+      });
+
+      // Form submission
+      document.getElementById('signup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const userName = document.getElementById('userName').value.trim();
+        const nickName = document.getElementById('nickName').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        const errorMessage = document.getElementById('error-message');
+
+        // Clear previous error messages
+        errorMessage.textContent = '';
+
+        // Validate form
+        if (!userName || !nickName || !email || !password || !confirmPassword) {
+          errorMessage.textContent = 'All fields are required';
+          return;
+        }
+
+        // Username validation (alphanumeric and underscore only)
+        const usernameRegex = /^[a-zA-Z0-9_]+$/;
+        if (!usernameRegex.test(userName)) {
+          errorMessage.textContent = 'Username can only contain letters, numbers, and underscores';
+          return;
+        }
+
+        // Username length validation
+        if (userName.length < 3 || userName.length > 20) {
+          errorMessage.textContent = 'Username must be between 3 and 20 characters';
+          return;
+        }
+
+        if (password !== confirmPassword) {
+          errorMessage.textContent = 'Passwords do not match';
+          return;
+        }
+
+        // Email validation
+        const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+        if (!emailRegex.test(email)) {
+          errorMessage.textContent = 'Please enter a valid email address';
+          return;
+        }
+
+        // Password validation (at least 6 characters)
+        if (password.length < 6) {
+          errorMessage.textContent = 'Password must be at least 6 characters long';
+          return;
+        }
+
+        try {
+          // Send registration request
+          const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              userName,
+              nickName,
+              email,
+              password,
+              profilePicture: customAvatarUrl || selectedAvatar
+            })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.message || 'Registration failed');
+          }
+
+          // Redirect to login page on success
+          window.location.href = '/login.html?registered=true';
+        } catch (error) {
+          errorMessage.textContent = error.message;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>WhatsApp Chat - Login</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  </head>
+  <body>
+    <!-- App Header -->
+    <header class="app-header">
+      <h1>My Chat App</h1>
+    </header>
+
+    <!-- Auth Container -->
+    <div class="auth-container">
+      <div class="auth-form">
+        <h2>Sign In</h2>
+        <div id="success-message" class="success-message"></div>
+        <div id="error-message" class="error-message"></div>
+
+        <form id="login-form">
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+          </div>
+
+          <button type="submit" class="auth-button">Sign In</button>
+        </form>
+
+        <div class="auth-footer">
+          Don't have an account? <a href="/signup.html">Sign Up</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Check if user was redirected from signup page
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('registered') === 'true') {
+        document.getElementById('success-message').textContent = 'Registration successful! Please sign in.';
+      }
+
+      // Clear error highlighting when user types
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
+
+      emailInput.addEventListener('input', () => {
+        emailInput.classList.remove('error-input');
+        if (!passwordInput.classList.contains('error-input')) {
+          document.getElementById('error-message').textContent = '';
+        }
+      });
+
+      passwordInput.addEventListener('input', () => {
+        passwordInput.classList.remove('error-input');
+        if (!emailInput.classList.contains('error-input')) {
+          document.getElementById('error-message').textContent = '';
+        }
+      });
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const errorMessage = document.getElementById('error-message');
+
+        // Clear previous error messages
+        errorMessage.textContent = '';
+
+        // Validate form
+        if (!email || !password) {
+          errorMessage.textContent = 'Email and password are required';
+          return;
+        }
+
+        try {
+          // Send login request
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              email,
+              password
+            })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            // Handle specific error types
+            if (data.errorType === 'user_not_found') {
+              // Create error message with sign up link
+              errorMessage.innerHTML = 'User does not exist. Please check your email or <a href="/signup.html" class="error-link">sign up</a>.';
+              // Highlight the email field
+              document.getElementById('email').classList.add('error-input');
+            } else if (data.errorType === 'invalid_credentials') {
+              errorMessage.textContent = 'Invalid password. Please try again.';
+              // Highlight the password field
+              document.getElementById('password').classList.add('error-input');
+            } else {
+              errorMessage.textContent = data.message || 'Login failed';
+            }
+            return;
+          }
+
+          // Clear any existing chat data from localStorage
+          localStorage.clear();
+
+          // Store user data in localStorage
+          localStorage.setItem('user', JSON.stringify(data.user));
+
+          // Redirect to main app
+          window.location.href = '/';
+        } catch (error) {
+          // Clear previous error styling
+          emailInput.classList.remove('error-input');
+          passwordInput.classList.remove('error-input');
+
+          // Show generic error message
+          errorMessage.textContent = error.message || 'An error occurred during login';
+        }
+      });
+    </script>
+  </body>
+</html>
